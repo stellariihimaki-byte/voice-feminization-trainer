@@ -8,194 +8,184 @@
   </head>
   <body>
     <main class="app">
+      <div class="stack" id="moduleStack">
 
-      <!-- Always-visible top bar -->
-      <section class="panel main-panel">
-        <div class="header">
-          <div>
-            <p class="eyebrow">Voice Feminization Trainer</p>
-            <h1>Pitch and volume feedback</h1>
-          </div>
-          <button id="startButton" class="primary" type="button">Start mic</button>
-        </div>
-
-        <div class="readout" aria-live="polite">
-          <div>
-            <span class="label">Detected pitch</span>
-            <strong id="pitchValue">-- Hz</strong>
-          </div>
-          <div>
-            <span class="label">Volume</span>
-            <strong id="volumeValue">-- dB</strong>
-          </div>
-          <div>
-            <span class="label">Status</span>
-            <strong id="statusValue">Idle</strong>
-          </div>
-        </div>
-
-        <div class="meter" aria-hidden="true">
-          <div id="pitchMarker" class="marker"></div>
-          <div class="zone low">low</div>
-          <div class="zone target">target</div>
-          <div class="zone high">high</div>
-        </div>
-
-        <p id="message" class="message">
-          Click Start mic and allow microphone access. Pitch ranges are approximate training guides, not a gender test.
-        </p>
-      </section>
-
-      <!-- Floating module: Live graph -->
-      <div class="module" id="mod-graph" data-module="graph">
-        <div class="module-bar">
-          <span class="module-title">Live graph</span>
-          <div class="module-bar-actions">
-            <span id="graphWindowLabel" class="module-meta">last 60 seconds</span>
-            <button id="popoutGraph" class="secondary" type="button">Pop out</button>
-            <button class="mod-collapse" type="button" title="Collapse">−</button>
-          </div>
-        </div>
-        <div class="module-body">
-          <canvas id="liveGraph" width="860" height="260"></canvas>
-        </div>
-        <div class="module-resize"></div>
-      </div>
-
-      <!-- Floating module: Controls -->
-      <div class="module" id="mod-controls" data-module="controls">
-        <div class="module-bar">
-          <span class="module-title">Controls</span>
-          <div class="module-bar-actions">
-            <button class="mod-collapse" type="button" title="Collapse">−</button>
-          </div>
-        </div>
-        <div class="module-body">
-          <form class="controls">
-            <label>
-              Low alert below
-              <span><output id="lowOutput">145</output> Hz</span>
-              <input id="lowThreshold" type="range" min="90" max="220" value="145" />
-            </label>
-            <label>
-              Target starts at
-              <span><output id="targetOutput">165</output> Hz</span>
-              <input id="targetThreshold" type="range" min="120" max="260" value="165" />
-            </label>
-            <label>
-              High alert above
-              <span><output id="highOutput">220</output> Hz</span>
-              <input id="highThreshold" type="range" min="160" max="320" value="220" />
-            </label>
-            <label>
-              Minimum volume
-              <span><output id="volumeOutput">-50</output> dB</span>
-              <input id="volumeThreshold" type="range" min="-70" max="-25" value="-50" />
-            </label>
-            <label>
-              Reward after
-              <span><output id="rewardOutput">12</output> seconds</span>
-              <input id="rewardSeconds" type="range" min="5" max="45" value="12" />
-            </label>
-            <label>
-              Graph window
-              <span><output id="graphWindowOutput">60</output> seconds</span>
-              <input id="graphWindowSeconds" type="range" min="10" max="300" step="10" value="60" />
-            </label>
-            <label>
-              Sound style
-              <span id="soundModeOutput">Voice clips</span>
-              <select id="soundMode">
-                <option value="voice">Voice clips</option>
-                <option value="eve">Eve</option>
-                <option value="beep">Simple beeps</option>
-              </select>
-            </label>
-            <label>
-              Input filter
-              <span id="filterPresetOutput">Focused speech</span>
-              <select id="filterPreset">
-                <option value="natural">Natural</option>
-                <option value="focused" selected>Focused speech</option>
-                <option value="strong">Strong filtering</option>
-              </select>
-            </label>
-            <label>
-              Detection strictness
-              <span><output id="strictnessOutput">Balanced</output></span>
-              <input id="detectionStrictness" type="range" min="0" max="4" step="1" value="2" />
-            </label>
-          </form>
-          <div class="toggles">
-            <label><input id="alertSound" type="checkbox" checked /> Low-pitch sound</label>
-            <label><input id="rewardSound" type="checkbox" checked /> Positive sound</label>
-          </div>
-        </div>
-        <div class="module-resize"></div>
-      </div>
-
-      <!-- Floating module: Calibration -->
-      <div class="module" id="mod-calibration" data-module="calibration">
-        <div class="module-bar">
-          <span class="module-title">Calibration</span>
-          <div class="module-bar-actions">
-            <button id="startCalibration" class="secondary" type="button">Start wizard</button>
-            <button class="mod-collapse" type="button" title="Collapse">−</button>
-          </div>
-        </div>
-        <div class="module-body">
-          <div id="calibrationPanel" class="calibration-panel" hidden>
-            <div>
-              <span class="label" id="calibrationStep">Step 1 of 7</span>
-              <strong id="calibrationPrompt">Speak too softly.</strong>
-              <p id="calibrationHint">Use the voice sample requested here until the timer finishes.</p>
+        <!-- Header — always docked, not detachable -->
+        <section class="module" id="mod-header" data-module="header" data-no-detach>
+          <div class="module-bar">
+            <div class="module-bar-left">
+              <p class="eyebrow">Voice Feminization Trainer</p>
+              <h1>Pitch and volume feedback</h1>
             </div>
-            <div class="calibration-actions">
-              <span id="calibrationTimer">4s</span>
-              <button id="captureCalibration" class="primary" type="button">Capture sample</button>
-              <button id="cancelCalibration" class="secondary" type="button">Cancel</button>
+            <button id="startButton" class="primary" type="button">Start mic</button>
+          </div>
+          <div class="module-body">
+            <div class="readout" aria-live="polite">
+              <div>
+                <span class="label">Detected pitch</span>
+                <strong id="pitchValue">-- Hz</strong>
+              </div>
+              <div>
+                <span class="label">Volume</span>
+                <strong id="volumeValue">-- dB</strong>
+              </div>
+              <div>
+                <span class="label">Status</span>
+                <strong id="statusValue">Idle</strong>
+              </div>
+            </div>
+            <div class="meter" aria-hidden="true">
+              <div id="pitchMarker" class="marker"></div>
+              <div class="zone low">low</div>
+              <div class="zone target">target</div>
+              <div class="zone high">high</div>
+            </div>
+            <p id="message" class="message">
+              Click Start mic and allow microphone access. Pitch ranges are approximate training guides, not a gender test.
+            </p>
+          </div>
+        </section>
+
+        <!-- Live graph -->
+        <div class="module" id="mod-graph" data-module="graph">
+          <div class="module-bar">
+            <span class="module-title">Live graph</span>
+            <div class="module-bar-actions">
+              <span id="graphWindowLabel" class="module-meta">last 60 seconds</span>
+              <button id="popoutGraph" class="secondary btn-sm" type="button">Pop out</button>
+              <button class="btn-sm btn-icon mod-collapse" type="button" title="Collapse">−</button>
+              <button class="btn-sm btn-icon mod-detach"  type="button" title="Detach">⤢</button>
             </div>
           </div>
-          <div id="calibrationResults" class="calibration-results"></div>
-        </div>
-        <div class="module-resize"></div>
-      </div>
-
-      <!-- Floating module: Review -->
-      <div class="module" id="mod-review" data-module="review">
-        <div class="module-bar">
-          <span class="module-title">Review</span>
-          <div class="module-bar-actions">
-            <span id="reviewStatus" class="module-meta">No session recorded yet</span>
-            <button class="mod-collapse" type="button" title="Collapse">−</button>
+          <div class="module-body">
+            <canvas id="liveGraph" width="860" height="260"></canvas>
           </div>
+          <div class="mod-resize-grip"></div>
         </div>
-        <div class="module-body">
-          <audio id="playback" controls></audio>
-          <div id="summary" class="summary"></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Line</th>
-                  <th>Time</th>
-                  <th>Avg pitch</th>
-                  <th>Target</th>
-                  <th>Low</th>
-                  <th>Play</th>
-                </tr>
-              </thead>
-              <tbody id="lineReview">
-                <tr>
-                  <td colspan="6">Stop a session to see spoken lines here.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div class="module-resize"></div>
-      </div>
 
+        <!-- Controls -->
+        <div class="module" id="mod-controls" data-module="controls">
+          <div class="module-bar">
+            <span class="module-title">Controls</span>
+            <div class="module-bar-actions">
+              <button class="btn-sm btn-icon mod-collapse" type="button" title="Collapse">−</button>
+              <button class="btn-sm btn-icon mod-detach"  type="button" title="Detach">⤢</button>
+            </div>
+          </div>
+          <div class="module-body">
+            <form class="controls">
+              <label>Low alert below
+                <span><output id="lowOutput">145</output> Hz</span>
+                <input id="lowThreshold" type="range" min="90" max="220" value="145" />
+              </label>
+              <label>Target starts at
+                <span><output id="targetOutput">165</output> Hz</span>
+                <input id="targetThreshold" type="range" min="120" max="260" value="165" />
+              </label>
+              <label>High alert above
+                <span><output id="highOutput">220</output> Hz</span>
+                <input id="highThreshold" type="range" min="160" max="320" value="220" />
+              </label>
+              <label>Minimum volume
+                <span><output id="volumeOutput">-50</output> dB</span>
+                <input id="volumeThreshold" type="range" min="-70" max="-25" value="-50" />
+              </label>
+              <label>Reward after
+                <span><output id="rewardOutput">12</output> seconds</span>
+                <input id="rewardSeconds" type="range" min="5" max="45" value="12" />
+              </label>
+              <label>Graph window
+                <span><output id="graphWindowOutput">60</output> seconds</span>
+                <input id="graphWindowSeconds" type="range" min="10" max="300" step="10" value="60" />
+              </label>
+              <label>Sound style
+                <span id="soundModeOutput">Voice clips</span>
+                <select id="soundMode">
+                  <option value="voice">Voice clips</option>
+                  <option value="eve">Eve</option>
+                  <option value="beep">Simple beeps</option>
+                </select>
+              </label>
+              <label>Input filter
+                <span id="filterPresetOutput">Focused speech</span>
+                <select id="filterPreset">
+                  <option value="natural">Natural</option>
+                  <option value="focused" selected>Focused speech</option>
+                  <option value="strong">Strong filtering</option>
+                </select>
+              </label>
+              <label>Detection strictness
+                <span><output id="strictnessOutput">Balanced</output></span>
+                <input id="detectionStrictness" type="range" min="0" max="4" step="1" value="2" />
+              </label>
+            </form>
+            <div class="toggles">
+              <label><input id="alertSound" type="checkbox" checked /> Low-pitch sound</label>
+              <label><input id="rewardSound" type="checkbox" checked /> Positive sound</label>
+            </div>
+          </div>
+          <div class="mod-resize-grip"></div>
+        </div>
+
+        <!-- Calibration -->
+        <div class="module" id="mod-calibration" data-module="calibration">
+          <div class="module-bar">
+            <span class="module-title">Calibration</span>
+            <div class="module-bar-actions">
+              <button id="startCalibration" class="secondary btn-sm" type="button">Start wizard</button>
+              <button class="btn-sm btn-icon mod-collapse" type="button" title="Collapse">−</button>
+              <button class="btn-sm btn-icon mod-detach"  type="button" title="Detach">⤢</button>
+            </div>
+          </div>
+          <div class="module-body">
+            <div id="calibrationPanel" class="calibration-panel" hidden>
+              <div>
+                <span class="label" id="calibrationStep">Step 1 of 7</span>
+                <strong id="calibrationPrompt">Speak too softly.</strong>
+                <p id="calibrationHint">Use the voice sample requested here until the timer finishes.</p>
+              </div>
+              <div class="calibration-actions">
+                <span id="calibrationTimer">4s</span>
+                <button id="captureCalibration" class="primary" type="button">Capture sample</button>
+                <button id="cancelCalibration" class="secondary" type="button">Cancel</button>
+              </div>
+            </div>
+            <div id="calibrationResults" class="calibration-results"></div>
+          </div>
+          <div class="mod-resize-grip"></div>
+        </div>
+
+        <!-- Review -->
+        <div class="module" id="mod-review" data-module="review">
+          <div class="module-bar">
+            <span class="module-title">Review</span>
+            <div class="module-bar-actions">
+              <span id="reviewStatus" class="module-meta">No session recorded yet</span>
+              <button class="btn-sm btn-icon mod-collapse" type="button" title="Collapse">−</button>
+              <button class="btn-sm btn-icon mod-detach"  type="button" title="Detach">⤢</button>
+            </div>
+          </div>
+          <div class="module-body">
+            <audio id="playback" controls></audio>
+            <div id="summary" class="summary"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Line</th><th>Time</th><th>Avg pitch</th>
+                    <th>Target</th><th>Low</th><th>Play</th>
+                  </tr>
+                </thead>
+                <tbody id="lineReview">
+                  <tr><td colspan="6">Stop a session to see spoken lines here.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="mod-resize-grip"></div>
+        </div>
+
+      </div><!-- .stack -->
     </main>
 
     <script src="app.js"></script>

@@ -1,138 +1,186 @@
-// ── Module drag / resize / collapse ───────────────────────────────────────
+// ── Module dock / detach / drag / resize / collapse ───────────────────────
 
-const STORAGE_KEY = 'vft-modules-v1';
+const STORAGE_KEY = 'vft-modules-v2';
 
-function loadModuleStates() {
+function loadStates() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
 }
+function saveStates(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
 
-function saveModuleStates(states) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(states));
+let zTop = 100;
+function bringToFront(el) { el.style.zIndex = ++zTop; }
+
+function persistMod(mod) {
+  const key = mod.dataset.module;
+  const s = loadStates();
+  s[key] = {
+    detached:  mod.classList.contains('detached'),
+    collapsed: mod.classList.contains('collapsed'),
+    top:   parseFloat(mod.style.top)   || 80,
+    left:  parseFloat(mod.style.left)  || 24,
+    width: parseFloat(mod.style.width) || mod.offsetWidth,
+    height: mod.classList.contains('collapsed') ? (s[key]?.height || 240) : mod.offsetHeight,
+  };
+  saveStates(s);
 }
 
-function initModules() {
-  const modules = document.querySelectorAll('.module');
-  const states = loadModuleStates();
+function attachDragToBar(mod) {
+  const bar = mod.querySelector('.module-bar');
+  bar.addEventListener('mousedown', (e) => {
+    if (!mod.classList.contains('detached')) return;
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    bringToFront(mod);
 
-  // Default stacked positions (applied if no saved state)
-  const defaults = {
-    graph:       { top: 320, left: 24, width: 700, height: 290, collapsed: false },
-    controls:    { top: 640, left: 24, width: 700, height: 380, collapsed: false },
-    calibration: { top: 640, left: 740, width: 360, height: 180, collapsed: true  },
-    review:      { top: 1040, left: 24, width: 700, height: 360, collapsed: true  },
-  };
+    const startX = e.clientX, startY = e.clientY;
+    const origLeft = parseFloat(mod.style.left) || 0;
+    const origTop  = parseFloat(mod.style.top)  || 0;
 
-  modules.forEach((mod) => {
-    const key = mod.dataset.module;
-    const state = states[key] || defaults[key] || {};
-
-    applyModuleState(mod, state);
-
-    // Drag
-    const bar = mod.querySelector('.module-bar');
-    bar.addEventListener('mousedown', (e) => {
-      if (e.target.closest('button')) return;
-      startDrag(e, mod, key);
-    });
-
-    // Collapse toggle
-    const collapseBtn = mod.querySelector('.mod-collapse');
-    collapseBtn.addEventListener('click', () => {
-      mod.classList.toggle('collapsed');
-      collapseBtn.textContent = mod.classList.contains('collapsed') ? '+' : '−';
-      persistModule(mod, key);
-    });
-
-    // Resize
-    const grip = mod.querySelector('.module-resize');
-    grip.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      startResize(e, mod, key);
-    });
+    const onMove = (ev) => {
+      mod.style.left = `${Math.max(0, origLeft + ev.clientX - startX)}px`;
+      mod.style.top  = `${Math.max(0, origTop  + ev.clientY - startY)}px`;
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      persistMod(mod);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
   });
 }
 
-function applyModuleState(mod, state) {
-  if (state.top  !== undefined) mod.style.top    = `${state.top}px`;
-  if (state.left !== undefined) mod.style.left   = `${state.left}px`;
-  if (state.width  !== undefined) mod.style.width  = `${state.width}px`;
-  if (state.height !== undefined && !state.collapsed) mod.style.height = `${state.height}px`;
-  if (state.collapsed) {
-    mod.classList.add('collapsed');
-    const btn = mod.querySelector('.mod-collapse');
-    if (btn) btn.textContent = '+';
-  }
+function attachResize(mod) {
+  const grip = mod.querySelector('.mod-resize-grip');
+  if (!grip) return;
+  grip.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX, startY = e.clientY;
+    const origW = mod.offsetWidth, origH = mod.offsetHeight;
+
+    const onMove = (ev) => {
+      mod.style.width  = `${Math.max(280, origW + ev.clientX - startX)}px`;
+      mod.style.height = `${Math.max(60,  origH + ev.clientY - startY)}px`;
+      if (mod.id === 'mod-graph') drawGraph();
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      persistMod(mod);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
 }
 
-function persistModule(mod, key) {
-  const states = loadModuleStates();
-  states[key] = {
-    top:       parseInt(mod.style.top)    || 0,
-    left:      parseInt(mod.style.left)   || 0,
-    width:     parseInt(mod.style.width)  || mod.offsetWidth,
-    height:    mod.offsetHeight,
-    collapsed: mod.classList.contains('collapsed'),
-  };
-  saveModuleStates(states);
+function detachModule(mod) {
+  const rect = mod.getBoundingClientRect();
+  const s = loadStates();
+  const saved = s[mod.dataset.module] || {};
+
+  mod.classList.add('detached');
+
+  // Position: use saved position if it exists, otherwise snap to current screen position
+  mod.style.top   = `${saved.top  ?? Math.max(8, rect.top  + window.scrollY)}px`;
+  mod.style.left  = `${saved.left ?? Math.max(8, rect.left + window.scrollX)}px`;
+  mod.style.width = `${saved.width ?? Math.max(380, rect.width)}px`;
+  if (saved.height && !mod.classList.contains('collapsed')) {
+    mod.style.height = `${saved.height}px`;
+  }
+
+  bringToFront(mod);
+
+  // Swap detach button to a dock button
+  const detachBtn = mod.querySelector('.mod-detach');
+  detachBtn.textContent = '⤡';
+  detachBtn.title = 'Dock back';
+
+  // Move out of stack into app root so it isn't clipped
+  document.querySelector('.app').appendChild(mod);
+
+  persistMod(mod);
 }
 
-function startDrag(e, mod, key) {
-  e.preventDefault();
-  const startX = e.clientX;
-  const startY = e.clientY;
-  const origLeft = parseInt(mod.style.left) || mod.offsetLeft;
-  const origTop  = parseInt(mod.style.top)  || mod.offsetTop;
+function dockModule(mod) {
+  mod.classList.remove('detached');
+  mod.style.top = mod.style.left = mod.style.width = mod.style.height = mod.style.zIndex = '';
 
-  mod.style.zIndex = nextZ();
+  const detachBtn = mod.querySelector('.mod-detach');
+  detachBtn.textContent = '⤢';
+  detachBtn.title = 'Detach';
 
-  function onMove(ev) {
-    mod.style.left = `${Math.max(0, origLeft + ev.clientX - startX)}px`;
-    mod.style.top  = `${Math.max(0, origTop  + ev.clientY - startY)}px`;
+  // Put back into the stack in the original DOM order
+  const stack = document.getElementById('moduleStack');
+  const order = ['mod-header','mod-graph','mod-controls','mod-calibration','mod-review'];
+  const myIdx = order.indexOf(mod.id);
+
+  let inserted = false;
+  for (const child of [...stack.children]) {
+    const childIdx = order.indexOf(child.id);
+    if (childIdx > myIdx) {
+      stack.insertBefore(mod, child);
+      inserted = true;
+      break;
+    }
   }
+  if (!inserted) stack.appendChild(mod);
 
-  function onUp() {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    persistModule(mod, key);
-  }
-
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
+  persistMod(mod);
+  if (mod.id === 'mod-graph') drawGraph();
 }
 
-function startResize(e, mod, key) {
-  e.preventDefault();
-  const startX = e.clientX;
-  const startY = e.clientY;
-  const origW  = mod.offsetWidth;
-  const origH  = mod.offsetHeight;
+function initModules() {
+  const states = loadStates();
 
-  function onMove(ev) {
-    const newW = Math.max(260, origW + ev.clientX - startX);
-    const newH = Math.max(60,  origH + ev.clientY - startY);
-    mod.style.width  = `${newW}px`;
-    mod.style.height = `${newH}px`;
-    // Redraw graph if it's inside this module
-    if (mod.id === 'mod-graph') drawGraph();
-  }
+  document.querySelectorAll('.module').forEach((mod) => {
+    const key = mod.dataset.module;
+    const saved = states[key] || {};
 
-  function onUp() {
-    document.removeEventListener('mousemove', onMove);
-    document.removeEventListener('mouseup', onUp);
-    persistModule(mod, key);
-  }
+    // Restore collapsed state before anything moves
+    if (saved.collapsed) {
+      mod.classList.add('collapsed');
+      const cb = mod.querySelector('.mod-collapse');
+      if (cb) cb.textContent = '+';
+    }
 
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
+    // Collapse button
+    const collapseBtn = mod.querySelector('.mod-collapse');
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', () => {
+        const isCollapsing = !mod.classList.contains('collapsed');
+        mod.classList.toggle('collapsed');
+        collapseBtn.textContent = isCollapsing ? '+' : '−';
+        persistMod(mod);
+      });
+    }
+
+    // Detach / dock button
+    const detachBtn = mod.querySelector('.mod-detach');
+    if (detachBtn) {
+      detachBtn.addEventListener('click', () => {
+        if (mod.classList.contains('detached')) {
+          dockModule(mod);
+        } else {
+          detachModule(mod);
+        }
+      });
+
+      // Restore detached state from previous session
+      if (saved.detached) {
+        detachModule(mod);
+      }
+    }
+
+    attachDragToBar(mod);
+    attachResize(mod);
+
+    // Bring to front on any click
+    mod.addEventListener('mousedown', () => {
+      if (mod.classList.contains('detached')) bringToFront(mod);
+    });
+  });
 }
-
-let zCounter = 10;
-function nextZ() { return ++zCounter; }
-
-// Bring module to front on click
-document.querySelectorAll('.module').forEach((mod) => {
-  mod.addEventListener('mousedown', () => { mod.style.zIndex = nextZ(); });
-});
 
 initModules();
 
