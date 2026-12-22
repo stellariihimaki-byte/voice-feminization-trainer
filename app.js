@@ -48,6 +48,42 @@ const alertAudio = new Audio('assets/badGirl.mp3');
 alertAudio.preload = 'auto';
 alertAudio.volume = 1;
 
+const evePraiseSources = [
+  'assets/HelloLove.ogg',
+  'assets/OohLala.ogg',
+  'assets/StayRightThereLove.ogg',
+  'assets/thatsIt.ogg',
+  'assets/ThatWasHot.ogg',
+  'assets/YesYes.ogg',
+];
+const eveAlertSources = [
+  'assets/Evelynn_Ban.ogg',
+  'assets/ThoughtYoudLastLonger.ogg',
+  'assets/NaughtyNaughtyLashing.ogg',
+];
+
+// Pre-load one Audio object per Eve clip so they're ready instantly
+const evePraiseAudios = evePraiseSources.map((src) => {
+  const a = new Audio(src);
+  a.preload = 'auto';
+  return a;
+});
+const eveAlertAudios = eveAlertSources.map((src) => {
+  const a = new Audio(src);
+  a.preload = 'auto';
+  return a;
+});
+
+let lastEvePraiseIndex = -1;
+let lastEveAlertIndex = -1;
+
+function pickRandom(audios, lastIndex) {
+  if (audios.length === 1) return 0;
+  let index;
+  do { index = Math.floor(Math.random() * audios.length); } while (index === lastIndex);
+  return index;
+}
+
 let audioContext;
 let analyser;
 let source;
@@ -1036,6 +1072,18 @@ function playReward() {
     return;
   }
 
+  if (soundMode.value === 'eve') {
+    const index = pickRandom(evePraiseAudios, lastEvePraiseIndex);
+    lastEvePraiseIndex = index;
+    const audio = evePraiseAudios[index];
+    audio.currentTime = 0;
+    audio.play().catch(() => {
+      playTone(660, 0.16, 'triangle', 0.18, 0);
+      playTone(880, 0.18, 'triangle', 0.18, 0.13);
+    });
+    return;
+  }
+
   praiseAudio.currentTime = 0;
   praiseAudio.play().catch(() => {
     playTone(660, 0.16, 'triangle', 0.18, 0);
@@ -1048,6 +1096,18 @@ function playLowAlert() {
   if (soundMode.value === 'beep') {
     playTone(220, 0.14, 'square', 0.11, 0);
     playTone(165, 0.18, 'square', 0.1, 0.18);
+    return;
+  }
+
+  if (soundMode.value === 'eve') {
+    const index = pickRandom(eveAlertAudios, lastEveAlertIndex);
+    lastEveAlertIndex = index;
+    const audio = eveAlertAudios[index];
+    audio.currentTime = 0;
+    audio.play().catch(() => {
+      playTone(220, 0.14, 'square', 0.11, 0);
+      playTone(165, 0.18, 'square', 0.1, 0.18);
+    });
     return;
   }
 
