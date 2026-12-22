@@ -1,0 +1,10 @@
+# Windows shortcuts and local launchers
+*.lnk
+*.cmd
+
+# Editor
+.vscode/
+
+# OS
+Thumbs.db
+desktop.ini
