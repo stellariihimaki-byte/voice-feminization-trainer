@@ -66,6 +66,18 @@ let lastSafeSpeechAt = null;
 let safeSpeechRewardCount = 0;
 let lowPitchStartedAt = null;
 let running = false;
+
+// Smoothing: keep a short ring buffer of recent raw pitch readings for median filter
+const pitchSmoothWindow = 7;
+const pitchHistory = [];
+
+// Rolling average for reward logic: track pitch over the last N ms
+const rewardWindowMs = 2500;
+const rewardPitchHistory = []; // { time, pitch }
+
+// Sentence-end reward: queue a reward to fire after the next silence gap
+let pendingReward = false;
+let lastVoicedAt = 0;
 let sessionStartedAt = 0;
 let samples = [];
 let mediaRecorder;
@@ -266,6 +278,10 @@ async function start() {
   sessionStartedAt = performance.now();
   samples = [];
   currentLine = null;
+  pitchHistory.length = 0;
+  rewardPitchHistory.length = 0;
+  pendingReward = false;
+  lastVoicedAt = 0;
   resetSafeSpeechProgress();
   lowPitchStartedAt = null;
   clearReview();
@@ -282,6 +298,9 @@ function stop() {
   statusValue.textContent = 'Idle';
   message.textContent = 'Stopped.';
   targetStartedAt = null;
+  pitchHistory.length = 0;
+  rewardPitchHistory.length = 0;
+  pendingReward = false;
   resetSafeSpeechProgress();
   lowPitchStartedAt = null;
   cancelCalibrationWizard();
@@ -312,9 +331,25 @@ function tick() {
   analyser.getFloatTimeDomainData(timeData);
   const rms = getRms(timeData);
   const db = 20 * Math.log10(Math.max(rms, 0.00001));
-  const pitch = autoCorrelate(timeData, audioContext.sampleRate);
+  const rawPitch = autoCorrelate(timeData, audioContext.sampleRate);
   const minDb = Number(volumeThreshold.value);
-  const validPitch = db >= minDb && pitch !== null;
+  const audible = db >= minDb;
+
+  // Median smoothing: push raw reading into history (null counts as silence)
+  if (rawPitch !== null) {
+    pitchHistory.push(rawPitch);
+  } else {
+    pitchHistory.push(null);
+  }
+  if (pitchHistory.length > pitchSmoothWindow) pitchHistory.shift();
+
+  // Compute smoothed pitch from median of voiced readings in the window
+  const voicedInWindow = pitchHistory.filter((p) => p !== null);
+  const pitch = (audible && voicedInWindow.length >= Math.ceil(pitchSmoothWindow / 2))
+    ? median(voicedInWindow)
+    : null;
+
+  const validPitch = pitch !== null;
 
   volumeValue.textContent = `${Math.round(db)} dB`;
 
@@ -326,6 +361,16 @@ function tick() {
     pitchValue.textContent = '-- Hz';
     targetStartedAt = null;
     lowPitchStartedAt = null;
+
+    // Fire pending sentence-end reward on silence
+    if (pendingReward && now - lastVoicedAt > silenceGapMs) {
+      pendingReward = false;
+      if (rewardSound.checked && now - lastRewardAt > 900) {
+        playReward();
+        lastRewardAt = now;
+      }
+    }
+
     if (db < minDb) {
       statusValue.textContent = 'Too quiet';
       lastSafeSpeechAt = null;
@@ -334,6 +379,7 @@ function tick() {
       statusValue.textContent = `Clear ${Math.floor(safeSpeechMs / 1000)}s`;
     }
   } else {
+    lastVoicedAt = now;
     updateFeedback(pitch, db, now);
   }
 
@@ -344,9 +390,22 @@ function updateFeedback(pitch, db, now) {
   const roundedPitch = Math.round(pitch);
   const lowHz = Number(lowThreshold.value);
   const targetHz = Number(targetThreshold.value);
+  const highHz = Number(highThreshold.value);
 
   pitchValue.textContent = `${roundedPitch} Hz`;
   pitchMarker.style.left = `${clamp(((pitch - minPitch) / (maxPitch - minPitch)) * 100, 0, 100)}%`;
+
+  // Update rolling pitch history for reward averaging
+  rewardPitchHistory.push({ time: now, pitch });
+  // Trim entries older than the reward window
+  while (rewardPitchHistory.length > 0 && now - rewardPitchHistory[0].time > rewardWindowMs) {
+    rewardPitchHistory.shift();
+  }
+
+  // Rolling average over the window
+  const rollingAvg = rewardPitchHistory.length > 0
+    ? rewardPitchHistory.reduce((sum, s) => sum + s.pitch, 0) / rewardPitchHistory.length
+    : pitch;
 
   if (pitch < lowHz) {
     if (lowPitchStartedAt === null) lowPitchStartedAt = now;
@@ -358,7 +417,12 @@ function updateFeedback(pitch, db, now) {
 
     if (!confirmedLowPitch) return;
 
-    resetSafeSpeechProgress();
+    // Only reset safe speech if the rolling average is also low (genuine drop, not a spike)
+    if (rollingAvg < lowHz) {
+      resetSafeSpeechProgress();
+      pendingReward = false;
+    }
+
     if (alertSound.checked && now - lastAlertAt > 1800) {
       playLowAlert();
       lastAlertAt = now;
@@ -367,7 +431,7 @@ function updateFeedback(pitch, db, now) {
   }
 
   lowPitchStartedAt = null;
-  addSafeSpeechProgress(now);
+  addSafeSpeechProgress(now, rollingAvg, targetHz);
 
   if (pitch >= targetHz) {
     if (targetStartedAt === null) targetStartedAt = now;
@@ -380,17 +444,18 @@ function updateFeedback(pitch, db, now) {
   targetStartedAt = null;
 }
 
-function addSafeSpeechProgress(now) {
+function addSafeSpeechProgress(now, rollingAvg, targetHz) {
   const rewardMs = Number(rewardSeconds.value) * 1000;
   if (lastSafeSpeechAt !== null) {
     safeSpeechMs += Math.min(now - lastSafeSpeechAt, 250);
   }
   lastSafeSpeechAt = now;
 
+  // Queue a reward only when the rolling average has been in target range long enough
   const nextRewardAt = (safeSpeechRewardCount + 1) * rewardMs;
-  if (rewardSound.checked && safeSpeechMs >= nextRewardAt && now - lastRewardAt > 900) {
-    playReward();
-    lastRewardAt = now;
+  if (rewardSound.checked && safeSpeechMs >= nextRewardAt && rollingAvg >= targetHz) {
+    // Don't play immediately — set a flag and fire it at sentence end (silence gap)
+    pendingReward = true;
     safeSpeechRewardCount += 1;
   }
 }
@@ -399,6 +464,7 @@ function resetSafeSpeechProgress() {
   safeSpeechMs = 0;
   lastSafeSpeechAt = null;
   safeSpeechRewardCount = 0;
+  rewardPitchHistory.length = 0;
 }
 
 function applyFilterPreset() {
