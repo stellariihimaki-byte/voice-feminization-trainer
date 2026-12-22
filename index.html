@@ -8,7 +8,9 @@
   </head>
   <body>
     <main class="app">
-      <section class="panel">
+
+      <!-- Always-visible top bar -->
+      <section class="panel main-panel">
         <div class="header">
           <div>
             <p class="eyebrow">Voice Feminization Trainer</p>
@@ -39,91 +41,109 @@
           <div class="zone high">high</div>
         </div>
 
-        <section class="graph-section" aria-label="Voice graph over time">
-          <div class="section-title">
-            <h2>Live graph</h2>
-            <div class="section-actions">
-              <span id="graphWindowLabel">last 60 seconds</span>
-              <button id="popoutGraph" class="secondary" type="button">Pop out graph</button>
-            </div>
+        <p id="message" class="message">
+          Click Start mic and allow microphone access. Pitch ranges are approximate training guides, not a gender test.
+        </p>
+      </section>
+
+      <!-- Floating module: Live graph -->
+      <div class="module" id="mod-graph" data-module="graph">
+        <div class="module-bar">
+          <span class="module-title">Live graph</span>
+          <div class="module-bar-actions">
+            <span id="graphWindowLabel" class="module-meta">last 60 seconds</span>
+            <button id="popoutGraph" class="secondary" type="button">Pop out</button>
+            <button class="mod-collapse" type="button" title="Collapse">−</button>
           </div>
-          <canvas id="liveGraph" width="860" height="260"></canvas>
-        </section>
-
-        <form class="controls">
-          <label>
-            Low alert below
-            <span><output id="lowOutput">145</output> Hz</span>
-            <input id="lowThreshold" type="range" min="90" max="220" value="145" />
-          </label>
-
-          <label>
-            Target starts at
-            <span><output id="targetOutput">165</output> Hz</span>
-            <input id="targetThreshold" type="range" min="120" max="260" value="165" />
-          </label>
-
-          <label>
-            High alert above
-            <span><output id="highOutput">220</output> Hz</span>
-            <input id="highThreshold" type="range" min="160" max="320" value="220" />
-          </label>
-
-          <label>
-            Minimum volume
-            <span><output id="volumeOutput">-50</output> dB</span>
-            <input id="volumeThreshold" type="range" min="-70" max="-25" value="-50" />
-          </label>
-
-          <label>
-            Reward after
-            <span><output id="rewardOutput">12</output> seconds</span>
-            <input id="rewardSeconds" type="range" min="5" max="45" value="12" />
-          </label>
-
-          <label>
-            Graph window
-            <span><output id="graphWindowOutput">60</output> seconds</span>
-            <input id="graphWindowSeconds" type="range" min="10" max="300" step="10" value="60" />
-          </label>
-
-          <label>
-            Sound style
-            <span id="soundModeOutput">Voice clips</span>
-            <select id="soundMode">
-              <option value="voice">Voice clips</option>
-              <option value="eve">Eve</option>
-              <option value="beep">Simple beeps</option>
-            </select>
-          </label>
-
-          <label>
-            Input filter
-            <span id="filterPresetOutput">Focused speech</span>
-            <select id="filterPreset">
-              <option value="natural">Natural</option>
-              <option value="focused" selected>Focused speech</option>
-              <option value="strong">Strong filtering</option>
-            </select>
-          </label>
-
-          <label>
-            Pitch detection strictness
-            <span><output id="strictnessOutput">Balanced</output></span>
-            <input id="detectionStrictness" type="range" min="0" max="4" step="1" value="2" />
-          </label>
-        </form>
-
-        <div class="toggles">
-          <label><input id="alertSound" type="checkbox" checked /> Low-pitch sound</label>
-          <label><input id="rewardSound" type="checkbox" checked /> Positive sound</label>
         </div>
+        <div class="module-body">
+          <canvas id="liveGraph" width="860" height="260"></canvas>
+        </div>
+        <div class="module-resize"></div>
+      </div>
 
-        <section class="calibration" aria-label="Calibration wizard">
-          <div class="section-title">
-            <h2>Calibration</h2>
-            <button id="startCalibration" class="secondary" type="button">Start wizard</button>
+      <!-- Floating module: Controls -->
+      <div class="module" id="mod-controls" data-module="controls">
+        <div class="module-bar">
+          <span class="module-title">Controls</span>
+          <div class="module-bar-actions">
+            <button class="mod-collapse" type="button" title="Collapse">−</button>
           </div>
+        </div>
+        <div class="module-body">
+          <form class="controls">
+            <label>
+              Low alert below
+              <span><output id="lowOutput">145</output> Hz</span>
+              <input id="lowThreshold" type="range" min="90" max="220" value="145" />
+            </label>
+            <label>
+              Target starts at
+              <span><output id="targetOutput">165</output> Hz</span>
+              <input id="targetThreshold" type="range" min="120" max="260" value="165" />
+            </label>
+            <label>
+              High alert above
+              <span><output id="highOutput">220</output> Hz</span>
+              <input id="highThreshold" type="range" min="160" max="320" value="220" />
+            </label>
+            <label>
+              Minimum volume
+              <span><output id="volumeOutput">-50</output> dB</span>
+              <input id="volumeThreshold" type="range" min="-70" max="-25" value="-50" />
+            </label>
+            <label>
+              Reward after
+              <span><output id="rewardOutput">12</output> seconds</span>
+              <input id="rewardSeconds" type="range" min="5" max="45" value="12" />
+            </label>
+            <label>
+              Graph window
+              <span><output id="graphWindowOutput">60</output> seconds</span>
+              <input id="graphWindowSeconds" type="range" min="10" max="300" step="10" value="60" />
+            </label>
+            <label>
+              Sound style
+              <span id="soundModeOutput">Voice clips</span>
+              <select id="soundMode">
+                <option value="voice">Voice clips</option>
+                <option value="eve">Eve</option>
+                <option value="beep">Simple beeps</option>
+              </select>
+            </label>
+            <label>
+              Input filter
+              <span id="filterPresetOutput">Focused speech</span>
+              <select id="filterPreset">
+                <option value="natural">Natural</option>
+                <option value="focused" selected>Focused speech</option>
+                <option value="strong">Strong filtering</option>
+              </select>
+            </label>
+            <label>
+              Detection strictness
+              <span><output id="strictnessOutput">Balanced</output></span>
+              <input id="detectionStrictness" type="range" min="0" max="4" step="1" value="2" />
+            </label>
+          </form>
+          <div class="toggles">
+            <label><input id="alertSound" type="checkbox" checked /> Low-pitch sound</label>
+            <label><input id="rewardSound" type="checkbox" checked /> Positive sound</label>
+          </div>
+        </div>
+        <div class="module-resize"></div>
+      </div>
+
+      <!-- Floating module: Calibration -->
+      <div class="module" id="mod-calibration" data-module="calibration">
+        <div class="module-bar">
+          <span class="module-title">Calibration</span>
+          <div class="module-bar-actions">
+            <button id="startCalibration" class="secondary" type="button">Start wizard</button>
+            <button class="mod-collapse" type="button" title="Collapse">−</button>
+          </div>
+        </div>
+        <div class="module-body">
           <div id="calibrationPanel" class="calibration-panel" hidden>
             <div>
               <span class="label" id="calibrationStep">Step 1 of 7</span>
@@ -137,17 +157,20 @@
             </div>
           </div>
           <div id="calibrationResults" class="calibration-results"></div>
-        </section>
+        </div>
+        <div class="module-resize"></div>
+      </div>
 
-        <p id="message" class="message">
-          Click Start mic and allow microphone access. Pitch ranges are approximate training guides, not a gender test.
-        </p>
-
-        <section class="review" aria-label="Session review">
-          <div class="section-title">
-            <h2>Review</h2>
-            <span id="reviewStatus">No session recorded yet</span>
+      <!-- Floating module: Review -->
+      <div class="module" id="mod-review" data-module="review">
+        <div class="module-bar">
+          <span class="module-title">Review</span>
+          <div class="module-bar-actions">
+            <span id="reviewStatus" class="module-meta">No session recorded yet</span>
+            <button class="mod-collapse" type="button" title="Collapse">−</button>
           </div>
+        </div>
+        <div class="module-body">
           <audio id="playback" controls></audio>
           <div id="summary" class="summary"></div>
           <div class="table-wrap">
@@ -169,8 +192,10 @@
               </tbody>
             </table>
           </div>
-        </section>
-      </section>
+        </div>
+        <div class="module-resize"></div>
+      </div>
+
     </main>
 
     <script src="app.js"></script>

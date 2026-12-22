@@ -1,3 +1,143 @@
+// ── Module drag / resize / collapse ───────────────────────────────────────
+
+const STORAGE_KEY = 'vft-modules-v1';
+
+function loadModuleStates() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+
+function saveModuleStates(states) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(states));
+}
+
+function initModules() {
+  const modules = document.querySelectorAll('.module');
+  const states = loadModuleStates();
+
+  // Default stacked positions (applied if no saved state)
+  const defaults = {
+    graph:       { top: 320, left: 24, width: 700, height: 290, collapsed: false },
+    controls:    { top: 640, left: 24, width: 700, height: 380, collapsed: false },
+    calibration: { top: 640, left: 740, width: 360, height: 180, collapsed: true  },
+    review:      { top: 1040, left: 24, width: 700, height: 360, collapsed: true  },
+  };
+
+  modules.forEach((mod) => {
+    const key = mod.dataset.module;
+    const state = states[key] || defaults[key] || {};
+
+    applyModuleState(mod, state);
+
+    // Drag
+    const bar = mod.querySelector('.module-bar');
+    bar.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      startDrag(e, mod, key);
+    });
+
+    // Collapse toggle
+    const collapseBtn = mod.querySelector('.mod-collapse');
+    collapseBtn.addEventListener('click', () => {
+      mod.classList.toggle('collapsed');
+      collapseBtn.textContent = mod.classList.contains('collapsed') ? '+' : '−';
+      persistModule(mod, key);
+    });
+
+    // Resize
+    const grip = mod.querySelector('.module-resize');
+    grip.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      startResize(e, mod, key);
+    });
+  });
+}
+
+function applyModuleState(mod, state) {
+  if (state.top  !== undefined) mod.style.top    = `${state.top}px`;
+  if (state.left !== undefined) mod.style.left   = `${state.left}px`;
+  if (state.width  !== undefined) mod.style.width  = `${state.width}px`;
+  if (state.height !== undefined && !state.collapsed) mod.style.height = `${state.height}px`;
+  if (state.collapsed) {
+    mod.classList.add('collapsed');
+    const btn = mod.querySelector('.mod-collapse');
+    if (btn) btn.textContent = '+';
+  }
+}
+
+function persistModule(mod, key) {
+  const states = loadModuleStates();
+  states[key] = {
+    top:       parseInt(mod.style.top)    || 0,
+    left:      parseInt(mod.style.left)   || 0,
+    width:     parseInt(mod.style.width)  || mod.offsetWidth,
+    height:    mod.offsetHeight,
+    collapsed: mod.classList.contains('collapsed'),
+  };
+  saveModuleStates(states);
+}
+
+function startDrag(e, mod, key) {
+  e.preventDefault();
+  const startX = e.clientX;
+  const startY = e.clientY;
+  const origLeft = parseInt(mod.style.left) || mod.offsetLeft;
+  const origTop  = parseInt(mod.style.top)  || mod.offsetTop;
+
+  mod.style.zIndex = nextZ();
+
+  function onMove(ev) {
+    mod.style.left = `${Math.max(0, origLeft + ev.clientX - startX)}px`;
+    mod.style.top  = `${Math.max(0, origTop  + ev.clientY - startY)}px`;
+  }
+
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    persistModule(mod, key);
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+function startResize(e, mod, key) {
+  e.preventDefault();
+  const startX = e.clientX;
+  const startY = e.clientY;
+  const origW  = mod.offsetWidth;
+  const origH  = mod.offsetHeight;
+
+  function onMove(ev) {
+    const newW = Math.max(260, origW + ev.clientX - startX);
+    const newH = Math.max(60,  origH + ev.clientY - startY);
+    mod.style.width  = `${newW}px`;
+    mod.style.height = `${newH}px`;
+    // Redraw graph if it's inside this module
+    if (mod.id === 'mod-graph') drawGraph();
+  }
+
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    persistModule(mod, key);
+  }
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+let zCounter = 10;
+function nextZ() { return ++zCounter; }
+
+// Bring module to front on click
+document.querySelectorAll('.module').forEach((mod) => {
+  mod.addEventListener('mousedown', () => { mod.style.zIndex = nextZ(); });
+});
+
+initModules();
+
+// ── App wiring ─────────────────────────────────────────────────────────────
+
 const startButton = document.querySelector('#startButton');
 const pitchValue = document.querySelector('#pitchValue');
 const volumeValue = document.querySelector('#volumeValue');

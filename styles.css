@@ -27,7 +27,7 @@ body {
   min-height: 100vh;
   font-family: Inter, Segoe UI, system-ui, sans-serif;
   background:
-    linear-gradient(90deg, rgba(12, 4, 20, 0.98) 0%, rgba(18, 8, 28, 0.92) 30%, rgba(18, 8, 28, 0.35) 58%, rgba(18, 8, 28, 0.1) 100%),
+    linear-gradient(90deg, rgba(12, 4, 20, 0.96) 0%, rgba(18, 8, 28, 0.82) 40%, rgba(18, 8, 28, 0.18) 100%),
     radial-gradient(circle at 26% 18%, rgba(230, 79, 171, 0.34), transparent 30%),
     radial-gradient(circle at 82% 18%, rgba(65, 220, 197, 0.22), transparent 26%),
     url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Evelynn_0.jpg') 72% center / cover fixed no-repeat,
@@ -45,22 +45,20 @@ body::before {
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.026) 0 1px, transparent 1px 6px);
 }
 
+/* ── App shell ─────────────────────────────────────────── */
+
 .app {
   position: relative;
   z-index: 1;
   min-height: 100vh;
-  display: grid;
-  /* left column = panel, right column = image breathing room */
-  grid-template-columns: minmax(0, 680px) 1fr;
-  align-items: start;
-  padding: 24px 24px 24px 32px;
-  gap: 0 24px;
+  padding: 24px;
 }
 
-.panel {
-  grid-column: 1;
-  width: 100%;
-  margin: 20px 0;
+/* ── Main (fixed) panel ────────────────────────────────── */
+
+.main-panel {
+  width: min(760px, 100%);
+  margin: 0 0 20px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -68,6 +66,108 @@ body::before {
   box-shadow: 0 24px 70px var(--shadow);
   backdrop-filter: blur(18px) saturate(120%);
 }
+
+/* ── Floating modules ──────────────────────────────────── */
+
+.module {
+  position: absolute;
+  min-width: 260px;
+  min-height: 60px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 16px 48px var(--shadow);
+  backdrop-filter: blur(18px) saturate(120%);
+  display: flex;
+  flex-direction: column;
+  /* default positions set by JS; these are fallbacks */
+  top: 320px;
+  left: 24px;
+  width: min(680px, calc(100vw - 48px));
+}
+
+.module-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px 8px 0 0;
+  cursor: grab;
+  user-select: none;
+  background: rgba(48, 26, 62, 0.6);
+}
+
+.module-bar:active {
+  cursor: grabbing;
+}
+
+.module-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+}
+
+.module-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.module-meta {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.mod-collapse {
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 1rem;
+  line-height: 1;
+  border: 1px solid var(--line);
+  background: var(--panel-soft);
+  color: var(--text);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.module-body {
+  padding: 16px;
+  overflow: auto;
+  flex: 1;
+}
+
+.module.collapsed .module-body {
+  display: none;
+}
+
+.module.collapsed {
+  min-height: unset;
+}
+
+/* Resize grip — bottom-right corner */
+.module-resize {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  cursor: se-resize;
+  opacity: 0.4;
+  background:
+    linear-gradient(135deg, transparent 50%, var(--muted) 50%) no-repeat bottom right / 10px 10px,
+    linear-gradient(135deg, transparent 50%, var(--muted) 50%) no-repeat bottom right / 6px 6px;
+}
+
+.module-resize:hover {
+  opacity: 0.9;
+}
+
+/* ── Shared panel content ──────────────────────────────── */
 
 .header {
   display: flex;
@@ -87,9 +187,8 @@ body::before {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-size: clamp(1.6rem, 3.5vw, 2.6rem);
   line-height: 1.05;
-  max-width: 720px;
 }
 
 button {
@@ -179,24 +278,13 @@ button:hover {
   font-size: 0.72rem;
 }
 
-.low {
-  background: linear-gradient(135deg, #7f233d, var(--low));
-}
-
-.target {
-  background: linear-gradient(135deg, #157f7b, var(--target));
-  color: #061413;
-}
-
-.high {
-  background: linear-gradient(135deg, #4c2a96, var(--high));
-}
+.low  { background: linear-gradient(135deg, #7f233d, var(--low)); }
+.target { background: linear-gradient(135deg, #157f7b, var(--target)); color: #061413; }
+.high { background: linear-gradient(135deg, #4c2a96, var(--high)); }
 
 .marker {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0%;
+  top: 0; bottom: 0; left: 0%;
   width: 4px;
   background: var(--gold);
   box-shadow:
@@ -208,8 +296,7 @@ button:hover {
 .controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 22px;
+  gap: 14px;
 }
 
 .controls label {
@@ -247,8 +334,8 @@ select {
 .toggles {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
-  margin-top: 22px;
+  gap: 14px;
+  margin-top: 14px;
 }
 
 .toggles label {
@@ -264,9 +351,7 @@ select {
   background: var(--panel-soft);
 }
 
-input[type='checkbox'] {
-  accent-color: var(--accent);
-}
+input[type='checkbox'] { accent-color: var(--accent); }
 
 .message {
   margin: 22px 0 0;
@@ -274,41 +359,10 @@ input[type='checkbox'] {
   line-height: 1.5;
 }
 
-.graph-section,
-.calibration,
-.review {
-  margin-top: 24px;
-}
-
-.section-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 10px;
-}
-
-.section-title h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.section-title span {
-  color: var(--muted);
-  font-size: 0.86rem;
-  font-weight: 650;
-}
-
-.section-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 canvas {
   display: block;
   width: 100%;
-  height: 260px;
+  height: 240px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgba(17, 8, 25, 0.72);
@@ -327,9 +381,7 @@ canvas {
     var(--panel-soft);
 }
 
-.calibration-panel[hidden] {
-  display: none;
-}
+.calibration-panel[hidden] { display: none; }
 
 .calibration-panel strong {
   display: block;
@@ -363,9 +415,7 @@ canvas {
   margin-top: 12px;
 }
 
-.calibration-results:empty {
-  display: none;
-}
+.calibration-results:empty { display: none; }
 
 audio {
   display: none;
@@ -373,9 +423,7 @@ audio {
   margin-bottom: 14px;
 }
 
-audio[src] {
-  display: block;
-}
+audio[src] { display: block; }
 
 .summary {
   display: grid;
@@ -401,9 +449,7 @@ audio[src] {
 }
 
 .summary strong,
-.calibration-results strong {
-  font-size: 1.15rem;
-}
+.calibration-results strong { font-size: 1.15rem; }
 
 .table-wrap {
   overflow-x: auto;
@@ -415,30 +461,26 @@ audio[src] {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 700px;
+  min-width: 600px;
 }
 
-th,
-td {
+th, td {
   padding: 12px;
   border-bottom: 1px solid var(--line);
   text-align: left;
 }
 
-tbody tr:hover {
-  background: rgba(230, 79, 171, 0.08);
-}
+tbody tr:hover { background: rgba(230, 79, 171, 0.08); }
 
 th {
   color: var(--muted);
   font-size: 0.78rem;
   text-transform: uppercase;
-  letter-spacing: 0;
 }
 
-tbody tr:last-child td {
-  border-bottom: 0;
-}
+tbody tr:last-child td { border-bottom: 0; }
+
+/* ── Mobile ────────────────────────────────────────────── */
 
 @media (max-width: 720px) {
   body {
@@ -448,20 +490,22 @@ tbody tr:last-child td {
       var(--bg);
   }
 
-  .app {
-    grid-template-columns: 1fr;
-    padding: 14px;
+  .app { padding: 12px; }
+
+  .main-panel { padding: 18px; }
+
+  /* Modules stack below the main panel, non-floating on mobile */
+  .module {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    margin-top: 12px;
   }
 
-  .panel {
-    grid-column: 1;
-    margin-top: 0;
-    padding: 20px;
-  }
+  .module-resize { display: none; }
 
   .header,
-  .toggles,
-  .section-actions {
+  .toggles {
     display: grid;
   }
 
@@ -473,21 +517,12 @@ tbody tr:last-child td {
     grid-template-columns: 1fr;
   }
 
-  .primary {
-    width: 100%;
-  }
+  .primary { width: 100%; }
 
-  .calibration-actions {
-    display: grid;
-  }
+  .calibration-actions { display: grid; }
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-  }
-
-  .marker {
-    background: var(--gold);
-  }
+  :root { color-scheme: dark; }
+  .marker { background: var(--gold); }
 }
