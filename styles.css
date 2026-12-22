@@ -30,6 +30,7 @@ body {
     linear-gradient(90deg, rgba(12, 4, 20, 0.98) 0%, rgba(18, 8, 28, 0.9) 42%, rgba(18, 8, 28, 0.45) 100%),
     radial-gradient(circle at 26% 18%, rgba(230, 79, 171, 0.34), transparent 30%),
     radial-gradient(circle at 82% 18%, rgba(65, 220, 197, 0.22), transparent 26%),
+    url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Evelynn_0.jpg') 58% center / cover fixed no-repeat,
     var(--bg);
   color: var(--text);
 }
@@ -438,7 +439,8 @@ tbody tr:last-child td {
 @media (max-width: 720px) {
   body {
     background:
-      linear-gradient(180deg, rgba(18, 8, 28, 0.78) 0%, rgba(18, 8, 28, 0.97) 100%),
+      linear-gradient(180deg, rgba(18, 8, 28, 0.78) 0%, rgba(18, 8, 28, 0.97) 42%),
+      url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Evelynn_0.jpg') 44% top / auto 48vh no-repeat fixed,
       var(--bg);
   }
 
