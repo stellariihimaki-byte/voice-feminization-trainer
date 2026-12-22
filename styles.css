@@ -447,7 +447,7 @@ tbody tr:last-child td {
   }
 
   .panel {
-    margin-top: 42vh;
+    margin-top: 0;
     padding: 20px;
   }
 
